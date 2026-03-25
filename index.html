@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>موقع التحكم المطلق - متيورة</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1a1a1a; color: white; text-align: center; }
+        .container { max-width: 500px; margin: 50px auto; padding: 20px; border: 2px solid #ff0055; border-radius: 15px; background: #252525; }
+        input { width: 80%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none; }
+        button { padding: 10px 20px; background: #ff0055; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .settings-btn { position: absolute; top: 20px; right: 20px; background: #444; }
+        .admin-panel { border: 2px solid gold; margin-top: 20px; padding: 10px; display: none; }
+        .locked-msg { color: #ff4444; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="auth-screen" class="container">
+    <h2 id="title">تسجيل الدخول / إنشاء حساب</h2>
+    <input type="text" id="username" placeholder="اسم المستخدم">
+    <input type="password" id="password" placeholder="كلمة المرور">
+    <br>
+    <button onclick="login()">دخول</button>
+    <button onclick="register()">إنشاء حساب جديد</button>
+    <p id="msg"></p>
+</div>
+
+<div id="main-screen" class="container" style="display:none;">
+    <button class="settings-btn" onclick="toggleSettings()">⚙️ الإعدادات</button>
+    <h1>أهلاً بك في نظامك الخاص</h1>
+    <div id="user-settings" style="display:none;">
+        <h3>الإعدادات</h3>
+        <button onclick="changeMyPassword()">تغيير كلمة المرور</button>
+        <button onclick="toggle2FA()">تفعيل/إلغاء التحقق بخطوتين</button>
+        
+        <div id="owner-tools" class="admin-panel">
+            <h3>🛠️ أدوات التحكم (للمتحكمة متيورة فقط)</h3>
+            <div id="users-list"></div>
+        </div>
+    </div>
+    <br><br>
+    <button onclick="logout()">تسجيل خروج</button>
+</div>
+
+<script>
+    // بيانات الأونر المحفوظة برمجياً
+    const OWNER_NAME = "متيورة";
+    const OWNER_PASS = "526210402";
+    
+    // "قاعدة البيانات" المؤقتة (تختفي عند تحديث الصفحة في هذا المثال البسيط)
+    let users = [];
+    let currentUser = null;
+
+    function register() {
+        let user = document.getElementById('username').value;
+        let pass = document.getElementById('password').value;
+
+        if (users.find(u => u.name === user) || user === OWNER_NAME) {
+            alert("هذا الاسم موجود مسبقاً، لا يمكن استخدامه!");
+            return;
+        }
+
+        users.push({ name: user, pass: pass, isLocked: false, twoFA: false });
+        alert("تم إنشاء الحساب بنجاح!");
+    }
+
+    function login() {
+        let user = document.getElementById('username').value;
+        let pass = document.getElementById('password').value;
+        let msg = document.getElementById('msg');
+
+        // تسجيل دخول الأونر
+        if (user === OWNER_NAME && pass === OWNER_PASS) {
+            currentUser = { name: OWNER_NAME, role: 'owner' };
+            showMain();
+            return;
+        }
+
+        // تسجيل دخول المستخدمين
+        let found = users.find(u => u.name === user && u.pass === pass);
+        if (found) {
+            if (found.isLocked) {
+                msg.innerHTML = "<span class='locked-msg'>تم قفل هذا الحساب بواسطة المتحكمة متيورة</span>";
+            } else {
+                currentUser = found;
+                showMain();
+            }
+        } else {
+            alert("بيانات خاطئة!");
+        }
+    }
+
+    function showMain() {
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-screen').style.display = 'block';
+        
+        // إظهار أدوات الأونر فقط لمتيورة
+        if (currentUser.name === OWNER_NAME) {
+            document.getElementById('owner-tools').style.display = 'block';
+            renderUsers();
+        }
+    }
+
+    function renderUsers() {
+        let list = document.getElementById('users-list');
+        list.innerHTML = "";
+        users.forEach((u, index) => {
+            list.innerHTML += `
+                <div style="border-bottom: 1px solid #555; padding: 5px;">
+                    <b>${u.name}</b> 
+                    <button onclick="lockUser(${index})">${u.isLocked ? 'فتح' : 'قفل'}</button>
+                    <button onclick="deleteUser(${index})">حذف</button>
+                    <button onclick="resetPass(${index})">تصفير الباسورد</button>
+                </div>`;
+        });
+    }
+
+    function lockUser(index) {
+        users[index].isLocked = !users[index].isLocked;
+        renderUsers();
+    }
+
+    function deleteUser(index) {
+        users.splice(index, 1);
+        renderUsers();
+    }
+
+    function toggleSettings() {
+        let s = document.getElementById('user-settings');
+        s.style.display = (s.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function logout() {
+        location.reload(); // إعادة تحميل الصفحة للخروج
+    }
+</script>
+
+</body>
+</html>
